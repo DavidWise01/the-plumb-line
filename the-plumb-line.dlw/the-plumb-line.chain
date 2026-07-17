@@ -1,0 +1,9 @@
+ROOT0-DLW-CHAIN-v1
+index : 1427
+slug  : the-plumb-line
+seal  : 385a965be2f089d04258cf54b07e5d0b471f245a50f789e3e1c484d8d003c244
+prev  : 71529eba5b23334c4e31452965f338b8f8819eaa2bd51749c620f90a169d7b23
+link  : 81cb71d3f589e4b8b16f0cd183dcb51087f76a37949449801d6f224027ee70c0
+head  : 5cbf511193a0782e59acd13458cd21f3193bebee46cb3a76c2e467e873ab6441
+
+— the tether: link = sha256(index|slug|seal|prev). the chain head commits to the whole corpus.
