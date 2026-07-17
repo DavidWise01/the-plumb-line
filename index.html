@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE PLUMB-LINE — confidence calibration</title>
+<style>
+  :root{--bg:#160f2e;--ink:#f2ecff;--ink2:#c3b6e6;--dim:#8a7fb0;--line:#2e2450;
+    --orange:#f0913a;--cyan:#46c7d8;--purple:#b48ad8;--ok:#65d6a2;--miss:#e0705a;--brass:#e6c069;
+    --lit:#65d6c0;--fig:#c1a6ea;--wall:#e88a76}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(ellipse at 50% -10%,#241650,#120a24 78%);color:var(--ink);
+    font-family:ui-sans-serif,system-ui,sans-serif;padding:22px 14px;min-height:100vh;font-size:13px}
+  .wrap{max-width:900px;margin:0 auto}
+  nav{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;border-bottom:1px solid var(--line);padding-bottom:9px;margin-bottom:14px}
+  nav b{color:var(--brass);font-weight:800;letter-spacing:.06em} nav a{color:var(--ink2);text-decoration:none} nav a:hover{color:var(--orange)} nav .home{color:var(--dim)}
+  header{text-align:center;margin-bottom:12px}
+  header h1{font-size:21px;font-weight:700;font-family:'Iowan Old Style',Palatino,Georgia,serif;color:var(--orange);letter-spacing:.02em}
+  header .sub{font-size:12px;color:var(--ink2);margin:6px auto 0;max-width:720px;font-style:italic;line-height:1.5}
+  .tag{display:inline-block;font-size:9px;font-weight:800;padding:1px 6px;border-radius:9px;vertical-align:middle}
+  .tag.lit{background:rgba(101,214,192,.14);color:var(--lit);border:1px solid var(--lit)}
+  .tag.fig{background:rgba(193,166,234,.13);color:var(--fig);border:1px solid var(--fig)}
+  .tag.wall{background:rgba(232,138,118,.12);color:var(--wall);border:1px solid var(--wall)}
+  .tiers{text-align:center;font-size:10.5px;color:var(--dim);margin-top:6px}
+  .check{border-radius:10px;padding:11px 14px;margin:14px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.6}
+  .check.pass{background:rgba(101,214,162,.09);border:1px solid var(--ok);color:var(--ink2)}
+  .check.fail{background:rgba(224,112,90,.12);border:1px solid var(--miss);color:#ffd9d1}
+  .check b{color:var(--ink)} .check .hd{font-weight:800;letter-spacing:.08em;font-size:11px}
+  .check.pass .hd{color:var(--ok)} .check.fail .hd{color:var(--miss)}
+  .check ul{margin:6px 0 0 4px;list-style:none} .check li{padding:2px 0 2px 16px;position:relative}
+  .check li:before{content:"✓";position:absolute;left:0;color:var(--ok)}
+  .check.fail li:before{content:"✕";color:var(--miss)}
+  .ctl{display:flex;flex-wrap:wrap;gap:12px 18px;justify-content:center;align-items:center;margin:16px 0 4px}
+  button{background:transparent;color:var(--orange);border:1px solid var(--orange);padding:7px 15px;font-family:ui-monospace,monospace;font-weight:700;cursor:pointer;font-size:11px;border-radius:6px}
+  button:hover{background:rgba(240,145,58,.12)} button.alt{color:var(--cyan);border-color:var(--cyan)} button.alt:hover{background:rgba(70,199,216,.12)}
+  label{font-family:ui-monospace,monospace;font-size:11px;color:var(--ink2)}
+  input[type=range]{accent-color:var(--orange);width:140px;vertical-align:middle}
+  .stage{display:grid;grid-template-columns:1.05fr .95fr;gap:12px;margin-top:14px}
+  @media(max-width:680px){.stage{grid-template-columns:1fr}}
+  .panel{background:rgba(8,4,20,.55);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+  .panel h2{font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:10px}
+  canvas{display:block;max-width:100%}
+  .hud{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.95}
+  .hud .k{color:var(--dim)} .hud b{color:var(--ink)} .big{font-size:16px}
+  .lgd{font-size:10px;color:var(--dim);margin-top:6px;line-height:1.5}
+  footer{font-size:11px;color:var(--ink2);line-height:1.6;border-top:1px solid var(--line);padding-top:13px;margin-top:18px}
+  footer b{color:var(--ink)} .fdim{color:var(--dim)}
+</style></head><body><div class="wrap">
+<nav>
+  <b>A SCANNER DARKLY</b><span class="home">›</span>
+  <a href="../the-stitch/">the stitch</a>
+  <a href="../the-cleave/">the cleave</a>
+  <a href="../the-draft/">the draft</a>
+  <a href="../the-dark-glass/">the dark glass</a>
+  <a class="home" href="../ud0/">ud0 ⌂</a>
+</nav>
+<header>
+  <h1>THE PLUMB-LINE</h1>
+  <div class="sub">A plumb-line tells you whether a wall is <b>true</b> — not whether it is tall. This one tests whether a model's <b>confidence</b> is true to its <b>accuracy</b>. The stream is overconfident; drop the plumb-line (temperature) until the wall reads straight.</div>
+  <div class="tiers"><span class="tag lit">LIT</span> ECE / MCE &amp; the temperature fit, computed live &nbsp; <span class="tag fig">FIG</span> a labelled toy logit field &nbsp; <span class="tag wall">WALL</span> a real bake under shift</div>
+</header>
+
+<div id="selfcheck" class="check pass"><span class="hd">SELF-CHECK</span> running…</div>
+
+<div class="ctl">
+  <label>bins&nbsp;M = <b id="mv" style="color:var(--brass)">15</b> <input type="range" id="mbins" min="5" max="20" step="1" value="15"></label>
+  <label>temperature&nbsp;T = <b id="tvv" style="color:var(--brass)">1.00</b> <input type="range" id="temp" min="50" max="300" step="1" value="100"></label>
+  <button id="fit" class="alt">↧ auto-fit T (min NLL)</button>
+  <button id="reset">T = 1</button>
+  <button id="newf">↻ new field</button>
+</div>
+
+<div class="stage">
+  <div class="panel">
+    <h2>Reliability diagram — eval split</h2>
+    <canvas id="rel" width="440" height="360"></canvas>
+    <div class="lgd"><span style="color:var(--cyan)">■</span> accuracy per bin &nbsp; <span style="color:var(--orange)">●</span> mean confidence &nbsp; <span style="color:var(--miss)">▨</span> the gap &nbsp;·&nbsp; the dashed diagonal is the plumb-line (perfect: conf = acc). Bars <b>below</b> the line = overconfident.</div>
+  </div>
+  <div class="panel">
+    <h2>Live readout — eval split</h2>
+    <div class="hud" id="hud"></div>
+    <h2 style="margin-top:16px">Negative log-likelihood vs T</h2>
+    <canvas id="nll" width="440" height="150"></canvas>
+    <div class="lgd">Fit on the <b>calibration</b> split (NLL is convex in 1/T, the inverse temperature). The dot is the minimum; the dashed line is your current T. Accuracy does not appear here — T can't move it.</div>
+  </div>
+</div>
+
+<footer>
+  <b>What is real here <span class="tag lit">LIT</span>:</b> every number is computed live in your browser from the field — softmax, top-1 confidence, per-bin accuracy and confidence, <b>ECE</b> = Σ<sub>b</sub>(n<sub>b</sub>/N)·|acc<sub>b</sub>−conf<sub>b</sub>| and <b>MCE</b> = max<sub>b</sub>|acc<sub>b</sub>−conf<sub>b</sub>| (Guo, Pleiss, Sun &amp; Weinberger, <i>On Calibration of Modern Neural Networks</i>, ICML 2017). <b>Temperature scaling</b> divides the logits by a single scalar T fit to minimise NLL on a held-out calibration split (grid + Newton), then re-scores the eval split. The self-check above <b>throws</b> if softmax rows don't sum to 1, if a perfectly-calibrated control doesn't read ECE≈0, or if T ever changes an argmax.
+  <div style="margin-top:8px"><b>What is a figure <span class="tag fig">FIG</span> · AMBER:</b> the logit field is a <b>synthetic, explicitly-labelled toy</b> — latent logits with a known "true" temperature, correctness bits drawn from the softened truth so the stream is deliberately overconfident. No trained model was measured. The word <i>plumb-line</i>, the wall, "true" confidence — these are the metaphor. ECE is a <b>population statistic</b>: it does not mean the model "realises" it is overconfident; there is no realiser. Temperature scaling makes <b>no</b> prediction more accurate — it rescales confidence and changes zero argmaxes, which the self-check proves.</div>
+  <div style="margin-top:8px"><b>Where it stops <span class="tag wall">WALL</span>:</b> the finding — <i>this model is overconfident by this much, and one T fixes it</i> — needs a <b>real bake and real held-out data</b>. A single global T is calibrated only for the distribution it was fit on: under distribution shift it drifts, and it cannot repair <b>per-region</b> miscalibration (confident-and-wrong pockets averaged against timid-and-right ones can hide inside a low global ECE). The toy demonstrates the <b>method</b>, not a measured result.</div>
+  <div class="fdim" style="margin-top:10px">A sibling of <a href="../the-cleave/" style="color:var(--cyan)">the cleave</a> and <a href="../the-dark-glass/" style="color:var(--brass)">the dark glass</a>. Part of <b style="color:var(--brass)">A SCANNER DARKLY</b>. &ldquo;For now we see through a glass, darkly.&rdquo; · a sphere of UD0 · A SCANNER DARKLY · David Lee Wise (ROOT0) / TriPod LLC · with AVAN.</div>
+</footer>
+</div>
+<script>
+"use strict";
+(function(){
+const C={orange:"#f0913a",cyan:"#46c7d8",purple:"#b48ad8",ok:"#65d6a2",miss:"#e0705a",dim:"#8a7fb0",ink:"#f2ecff",brass:"#e6c069",line:"#2e2450"};
+const K=4, SIGMA=1.7, T_TRUE=1.8;              // classes, logit spread, the field's hidden true temperature
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+// ---- math (LIT) --------------------------------------------------------
+function softmax(z,T){ T=T||1; let m=-Infinity; for(const v of z) if(v/T>m) m=v/T;
+  let s=0; const e=new Array(z.length); for(let i=0;i<z.length;i++){e[i]=Math.exp(z[i]/T-m); s+=e[i];}
+  for(let i=0;i<z.length;i++) e[i]/=s; return e; }
+function argmax(z){ let bi=0; for(let i=1;i<z.length;i++) if(z[i]>z[bi]) bi=i; return bi; }
+function gauss(rnd){ const u=Math.max(1e-9,rnd()),v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function sampleCat(p,rnd){ let r=rnd(),c=0; for(let i=0;i<p.length;i++){c+=p[i]; if(r<c) return i;} return p.length-1; }
+
+// build a labelled AMBER toy field. observed logits z are SHARP; the "true" class
+// distribution is softmax(z / T_TRUE) (softer) — so the stream is overconfident,
+// yet a single temperature T≈T_TRUE recovers calibration without touching any argmax.
+function buildField(seed,n){
+  const rnd=mulberry32(seed>>>0), F=[];
+  for(let i=0;i<n;i++){
+    const z=new Array(K); for(let k=0;k<K;k++) z[k]=gauss(rnd)*SIGMA;
+    const truth=softmax(z,T_TRUE);
+    const pred=argmax(z);
+    const y=sampleCat(truth,rnd);
+    F.push({z,pred,y});
+  }
+  return F;
+}
+function confOf(row,T){ return softmax(row.z,T)[row.pred]; }
+function accOf(field){ let c=0; for(const r of field) if(r.y===r.pred) c++; return c/field.length; }
+
+// bin by confidence -> per-bin acc, conf, count; ECE, MCE  (Guo et al. 2017)
+function calib(field,M,T){
+  const acc=new Array(M).fill(0),conf=new Array(M).fill(0),cnt=new Array(M).fill(0);
+  for(const r of field){
+    const p=confOf(r,T);
+    let b=Math.min(M-1,Math.floor(p*M));
+    cnt[b]++; conf[b]+=p; if(r.y===r.pred) acc[b]++;
+  }
+  let ece=0,mce=0; const bins=[];
+  for(let b=0;b<M;b++){
+    const a=cnt[b]?acc[b]/cnt[b]:0, c=cnt[b]?conf[b]/cnt[b]:0, g=Math.abs(a-c);
+    bins.push({a,c,n:cnt[b],g});
+    if(cnt[b]){ ece+=(cnt[b]/field.length)*g; if(g>mce) mce=g; }
+  }
+  return {ece,mce,bins};
+}
+function nll(field,T){ let s=0; for(const r of field){ const p=softmax(r.z,T); s+=-Math.log(Math.max(1e-12,p[r.y])); } return s/field.length; }
+function fitT(field){
+  let best=1,bv=Infinity;
+  for(let T=0.5;T<=3.5;T+=0.02){ const v=nll(field,T); if(v<bv){bv=v;best=T;} }   // 1-D grid
+  let T=best; const h=1e-3;
+  for(let k=0;k<3;k++){                                                            // Newton refine
+    const f1=(nll(field,T+h)-nll(field,T-h))/(2*h);
+    const f2=(nll(field,T+h)-2*nll(field,T)+nll(field,T-h))/(h*h);
+    if(f2>1e-9){ T=Math.min(3.0,Math.max(0.5,T-f1/f2)); }
+  }
+  return T;
+}
+
+// ---- state -------------------------------------------------------------
+let seed=20260717, field=[], cal=[], evl=[], M=15, T=1.0;
+function rebuild(){ field=buildField(seed,500); cal=field.filter((_,i)=>i%2===0); evl=field.filter((_,i)=>i%2===1); }
+
+const rel=document.getElementById('rel'), rx=rel.getContext('2d');
+const nc=document.getElementById('nll'), nx=nc.getContext('2d');
+const hud=document.getElementById('hud');
+
+function drawRel(){
+  const W=rel.width,H=rel.height,pad=34;
+  rx.clearRect(0,0,W,H); const X=v=>pad+v*(W-pad-8), Y=v=>H-pad-v*(H-pad-8);
+  rx.strokeStyle=C.line; rx.lineWidth=1;
+  for(let g=0;g<=5;g++){ const t=g/5; rx.beginPath(); rx.moveTo(X(0),Y(t)); rx.lineTo(X(1),Y(t)); rx.stroke();
+    rx.beginPath(); rx.moveTo(X(t),Y(0)); rx.lineTo(X(t),Y(1)); rx.stroke(); }
+  const cb=calib(evl,M,T), bw=(X(1)-X(0))/M;
+  for(let b=0;b<M;b++){ const bin=cb.bins[b]; if(!bin.n) continue; const x0=X(b/M)+1, w=bw-2;
+    // gap shade between acc and conf
+    const yA=Y(bin.a), yC=Y(bin.c); rx.fillStyle="rgba(224,112,90,.20)";
+    rx.fillRect(x0,Math.min(yA,yC),w,Math.abs(yA-yC));
+    // accuracy bar
+    rx.fillStyle="rgba(70,199,216,.42)"; rx.fillRect(x0,yA,w,Y(0)-yA);
+    rx.strokeStyle=C.cyan; rx.lineWidth=1; rx.strokeRect(x0,yA,w,Y(0)-yA);
+    // confidence dot
+    rx.fillStyle=C.orange; rx.beginPath(); rx.arc(x0+w/2,yC,2.6,0,7); rx.fill();
+  }
+  // plumb-line diagonal
+  rx.strokeStyle=C.brass; rx.setLineDash([5,4]); rx.lineWidth=1.5; rx.beginPath();
+  rx.moveTo(X(0),Y(0)); rx.lineTo(X(1),Y(1)); rx.stroke(); rx.setLineDash([]);
+  rx.fillStyle=C.dim; rx.font="9px ui-monospace,monospace";
+  rx.fillText("confidence →",W/2-30,H-6); rx.save(); rx.translate(11,H/2+26); rx.rotate(-Math.PI/2);
+  rx.fillText("accuracy →",0,0); rx.restore();
+  rx.fillText("0",pad-8,Y(0)+3); rx.fillText("1",pad-8,Y(1)+3); rx.fillText("1",X(1)-4,Y(0)+13);
+}
+function drawNLL(){
+  const W=nc.width,H=nc.height,pad=8; nx.clearRect(0,0,W,H);
+  const Ts=[],vs=[]; let lo=Infinity,hi=-Infinity;
+  for(let t=0.5;t<=3.0001;t+=0.05){ const v=nll(cal,t); Ts.push(t); vs.push(v); if(v<lo)lo=v; if(v>hi)hi=v; }
+  const X=t=>pad+(t-0.5)/2.5*(W-2*pad), Y=v=>H-pad-(v-lo)/(hi-lo+1e-9)*(H-2*pad);
+  nx.strokeStyle=C.cyan; nx.lineWidth=2; nx.beginPath();
+  Ts.forEach((t,i)=>{ const x=X(t),y=Y(vs[i]); i?nx.lineTo(x,y):nx.moveTo(x,y); }); nx.stroke();
+  const Tstar=fitT(cal); nx.fillStyle=C.orange; nx.beginPath(); nx.arc(X(Tstar),Y(nll(cal,Tstar)),3.4,0,7); nx.fill();
+  nx.strokeStyle="rgba(230,192,105,.85)"; nx.setLineDash([4,4]); nx.beginPath();
+  nx.moveTo(X(T),pad); nx.lineTo(X(T),H-pad); nx.stroke(); nx.setLineDash([]);
+  nx.fillStyle=C.dim; nx.font="9px ui-monospace,monospace";
+  nx.fillText("T 0.5",pad,H-1); nx.fillText("3.0",W-20,H-1); nx.fillText("T*="+Tstar.toFixed(2),X(Tstar)-14,Y(nll(cal,Tstar))-6);
+}
+function drawHud(){
+  const cb=calib(evl,M,T), acc=accOf(evl), mc=1/evl.length;
+  const col=cb.ece<0.03?C.ok:cb.ece<0.07?C.brass:C.miss;
+  hud.innerHTML=
+    `<div><span class="k">ECE </span><b class="big" style="color:${col}">${cb.ece.toFixed(4)}</b><span class="k"> &nbsp;(lower = truer)</span></div>`+
+    `<div><span class="k">MCE </span><b style="color:${cb.mce<0.1?C.ok:C.miss}">${cb.mce.toFixed(4)}</b><span class="k"> &nbsp;worst single bin</span></div>`+
+    `<div><span class="k">accuracy </span><b class="big" style="color:${C.cyan}">${(acc*100).toFixed(1)}%</b><span class="k"> &nbsp;— fixed, T can't move it</span></div>`+
+    `<div><span class="k">mean confidence </span><b style="color:${C.orange}">${(cb.bins.reduce((s,b)=>s+b.c*b.n,0)/evl.length*100).toFixed(1)}%</b></div>`+
+    `<div><span class="k">temperature T </span><b style="color:${C.brass}">${T.toFixed(2)}</b><span class="k"> &nbsp;· field's hidden T</span><b style="color:${C.dim}"> = ${T_TRUE}</b></div>`+
+    `<div><span class="k">NLL(cal) </span><b>${nll(cal,T).toFixed(4)}</b></div>`;
+}
+function refresh(){ drawRel(); drawNLL(); drawHud(); }
+
+// ---- SELF-CHECK (throws) ----------------------------------------------
+function selfCheck(){
+  const el=document.getElementById('selfcheck'), lines=[];
+  try{
+    // 1. every softmax row sums to 1 (+-1e-6), across temperatures
+    for(const Tt of [0.7,1.0,1.8,2.6]) for(const r of field){
+      const s=softmax(r.z,Tt).reduce((a,b)=>a+b,0);
+      if(Math.abs(s-1)>1e-6) throw "softmax row summed to "+s.toFixed(9)+" at T="+Tt;
+    }
+    lines.push("every softmax row sums to 1 (±1e-6) across T ∈ {0.7,1,1.8,2.6}, all 500 rows");
+    // 2. a perfectly-calibrated control stream reads ECE ≈ 0
+    //    (observed logits ARE the truth, so confidence = accuracy in expectation)
+    const ctl=[]; const rnd=mulberry32(90210);
+    for(let i=0;i<10000;i++){ const z=new Array(K); for(let k=0;k<K;k++) z[k]=gauss(rnd)*SIGMA;
+      const truth=softmax(z,1); ctl.push({z,pred:argmax(z),y:sampleCat(truth,rnd)}); }
+    const ece0=calib(ctl,15,1).ece;
+    if(!(ece0<0.02)) throw "control ECE="+ece0.toFixed(4)+" exceeded 0.02";
+    lines.push("perfectly-calibrated control stream (N=10000): ECE = "+ece0.toFixed(4)+" ≈ 0");
+    // 3. temperature scaling changes NO argmax and NO accuracy — it fixes confidence, not competence
+    const Tstar=fitT(cal); let flips=0;
+    for(const r of field){ const p1=argmax(softmax(r.z,1)), pT=argmax(softmax(r.z,Tstar)); if(p1!==pT) flips++; }
+    if(flips!==0) throw "temperature scaling flipped "+flips+" argmax(es)";
+    // recompute accuracy from predictions taken at T* (not the stored T=1 pred) —
+    // a real test: if a rescale ever moved an argmax this diverges from the T=1 accuracy.
+    const accAtT=evl.filter(r=>argmax(softmax(r.z,Tstar))===r.y).length/evl.length;
+    if(Math.abs(accOf(evl)-accAtT)>0) throw "accuracy drifted under rescale";
+    lines.push("temperature scaling (T*="+Tstar.toFixed(2)+"): 0 argmax flips, accuracy unchanged — confidence, not competence");
+    el.className="check pass";
+    el.innerHTML='<span class="hd">SELF-CHECK · PASS</span> the honesty invariants hold:<ul>'+lines.map(l=>"<li>"+l+"</li>").join("")+'</ul>';
+  }catch(err){
+    el.className="check fail";
+    el.innerHTML='<span class="hd">SELF-CHECK · FAIL</span> an invariant broke — do not trust the numbers above:<ul><li>'+String(err)+'</li></ul>';
+    throw err;
+  }
+}
+
+// ---- wiring ------------------------------------------------------------
+document.getElementById('mbins').oninput=function(){ M=+this.value; document.getElementById('mv').textContent=M; refresh(); };
+const tempSlider=document.getElementById('temp'), tvv=document.getElementById('tvv');
+function setT(v){ T=v; tempSlider.value=Math.round(v*100); tvv.textContent=v.toFixed(2); refresh(); }
+tempSlider.oninput=function(){ setT((+this.value)/100); };
+document.getElementById('reset').onclick=()=>setT(1.0);
+document.getElementById('fit').onclick=function(){
+  const target=fitT(cal); let cur=T; const step=()=>{ cur+=(target-cur)*0.25;
+    if(Math.abs(cur-target)<0.01){ setT(target); return; } setT(cur); requestAnimationFrame(step); }; step();
+};
+document.getElementById('newf').onclick=function(){ seed=(seed*1103515245+12345)&0x7fffffff; rebuild(); setT(1.0); };
+
+rebuild();
+try{ selfCheck(); }catch(e){ /* banner already shows FAIL */ }
+refresh();
+})();
+</script></body></html>
